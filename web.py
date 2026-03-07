@@ -50,11 +50,35 @@ def index():
     last_run = db.get_last_run()
 
     status_filter = request.args.get("status", "")
+    search_query = request.args.get("q", "").strip()
+
     bills = (
         [b for b in all_bills if str(b["status"]) == status_filter]
         if status_filter
         else all_bills
     )
+
+    if search_query:
+        q = search_query.lower()
+
+        def _bill_matches(bill):
+            if q in (bill.get("bill_number") or "").lower():
+                return True
+            if q in (bill.get("title") or "").lower():
+                return True
+            if q in (bill.get("description") or "").lower():
+                return True
+            for sponsor in _parse_list(bill.get("sponsors")):
+                name = sponsor.get("name", sponsor) if isinstance(sponsor, dict) else sponsor
+                if q in str(name).lower():
+                    return True
+            for subject in _parse_list(bill.get("subjects")):
+                label = subject.get("subject_name", subject) if isinstance(subject, dict) else subject
+                if q in str(label).lower():
+                    return True
+            return False
+
+        bills = [b for b in bills if _bill_matches(b)]
 
     status_counts = {}
     for b in all_bills:
@@ -74,6 +98,7 @@ def index():
         STATUS_LABELS=STATUS_LABELS,
         STATUS_COLORS=STATUS_COLORS,
         status_filter=status_filter,
+        search_query=search_query,
         status_counts=status_counts,
         total=len(all_bills),
         n_active=n_active,
