@@ -36,12 +36,38 @@
 
   <!-- Bills panel -->
   <div>
+    <!-- Search bar -->
+    <form method="GET" action="/" class="search-bar">
+      {% if status_filter %}
+        <input type="hidden" name="status" value="{{ status_filter }}">
+      {% endif %}
+      <input
+        type="search"
+        name="q"
+        class="search-input"
+        placeholder="Search by bill, title, description, sponsor, or subject…"
+        value="{{ search_query }}"
+        autocomplete="off"
+      >
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if search_query %}
+        <a href="/?{% if status_filter %}status={{ status_filter }}{% endif %}" class="search-clear">&#10005; Clear</a>
+      {% endif %}
+    </form>
+
+    {% if search_query %}
+    <p class="search-results-info">
+      {{ bills|length }} result{{ 's' if bills|length != 1 else '' }} for
+      <strong>"{{ search_query }}"</strong>
+    </p>
+    {% endif %}
+
     <!-- Filter bar -->
     <div class="filter-bar">
-      <a href="/" class="filter-btn {% if not status_filter %}active{% endif %}">All ({{ total }})</a>
+      <a href="/?{% if search_query %}q={{ search_query }}{% endif %}" class="filter-btn {% if not status_filter %}active{% endif %}">All ({{ total }})</a>
       {% for code, label in STATUS_LABELS.items() %}
         {% if status_counts.get(code, 0) > 0 %}
-          <a href="/?status={{ code }}"
+          <a href="/?status={{ code }}{% if search_query %}&q={{ search_query }}{% endif %}"
              class="filter-btn {% if status_filter == code|string %}active{% endif %}">
             {{ label }} ({{ status_counts.get(code, 0) }})
           </a>
@@ -86,6 +112,8 @@
       <div class="empty">
         {% if total == 0 %}
           No bills tracked yet. Run a scan to get started.
+        {% elif search_query %}
+          No bills match your search for "<strong>{{ search_query }}</strong>".
         {% else %}
           No bills match the selected filter.
         {% endif %}
